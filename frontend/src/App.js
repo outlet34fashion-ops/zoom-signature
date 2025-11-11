@@ -9937,6 +9937,41 @@ function App() {
                 )}
               </div>
 
+              {/* Bild-URL Eingabefeld */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <label className="block text-sm font-medium text-blue-800 mb-2 flex items-center">
+                  <span className="mr-2">🖼️</span>
+                  Bild-URL (Direkteingabe)
+                </label>
+                <input
+                  type="url"
+                  value={newProductData.image_url || ''}
+                  onChange={(e) => setNewProductData({ ...newProductData, image_url: e.target.value })}
+                  className="w-full border border-blue-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="https://beispiel.com/bild.jpg"
+                />
+                <p className="text-xs text-blue-600 mt-1">
+                  Geben Sie hier die vollständige URL eines Bildes ein, das bereits online gehostet ist
+                </p>
+                {newProductData.image_url && (
+                  <div className="mt-3">
+                    <p className="text-xs text-blue-700 mb-2">Vorschau:</p>
+                    <img 
+                      src={newProductData.image_url} 
+                      alt="Vorschau" 
+                      className="max-w-full h-32 object-contain rounded border border-blue-200"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'block';
+                      }}
+                    />
+                    <div style={{ display: 'none' }} className="text-xs text-red-600 mt-1">
+                      ❌ Bild konnte nicht geladen werden. Bitte überprüfen Sie die URL.
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
