@@ -2517,6 +2517,7 @@ function App() {
         setShowCatalog(true);
         loadCategories();
         loadCatalogProducts();
+        loadDailyDeals(); // Load daily deals for customer
         
         return;
       }
