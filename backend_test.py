@@ -16566,11 +16566,223 @@ TIMEZONE BUG ANALYSIS COMPLETE:
             print(f"  ❌ EXCEPTION: {str(e)}")
             return False
 
+    def test_outlet34_daily_deals_endpoint(self):
+        """Test 1: Daily Deals Endpoint - GET /api/products/daily-deals"""
+        print("\n🔥 Testing OUTLET34 Daily Deals Endpoint...")
+        
+        try:
+            # Test GET /api/products/daily-deals
+            response = requests.get(f"{self.api_url}/products/daily-deals", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                success = isinstance(data, list)
+                details += f", Response is list: {success}, Count: {len(data)}"
+                
+                if success and len(data) > 0:
+                    # Check first product structure
+                    product = data[0]
+                    required_fields = ['id', 'name', 'price', 'is_daily_deal', 'article_number', 'image_url']
+                    has_all_fields = all(field in product for field in required_fields)
+                    is_daily_deal = product.get('is_daily_deal') == True
+                    
+                    # Check if expired deals are excluded
+                    from datetime import datetime, timezone
+                    current_time = datetime.now(timezone.utc)
+                    
+                    valid_deals = True
+                    for prod in data:
+                        if prod.get('daily_deal_end_time'):
+                            try:
+                                end_time = datetime.fromisoformat(prod['daily_deal_end_time'].replace('Z', '+00:00'))
+                                if end_time < current_time:
+                                    valid_deals = False
+                                    break
+                            except:
+                                pass  # If parsing fails, assume it's valid
+                    
+                    success = has_all_fields and is_daily_deal and valid_deals
+                    details += f", Has required fields: {has_all_fields}, Is daily deal: {is_daily_deal}, No expired deals: {valid_deals}"
+                else:
+                    details += ", No daily deals found (acceptable)"
+            
+            self.log_test("OUTLET34 Daily Deals Endpoint", success, details)
+            return success, response.json() if success else []
+            
+        except Exception as e:
+            self.log_test("OUTLET34 Daily Deals Endpoint", False, str(e))
+            return False, []
+
+    def test_outlet34_products_category_filter(self):
+        """Test 2: Products Endpoint with Category Filter - GET /api/products?category_id={test_category_id}"""
+        print("\n📂 Testing OUTLET34 Products Category Filter...")
+        
+        try:
+            # First, get available categories to find a test category
+            categories_response = requests.get(f"{self.api_url}/admin/categories", timeout=10)
+            if categories_response.status_code != 200:
+                self.log_test("OUTLET34 Products Category Filter - Get Categories", False, f"Categories endpoint failed: {categories_response.status_code}")
+                return False
+            
+            categories = categories_response.json()
+            if not categories:
+                self.log_test("OUTLET34 Products Category Filter - Categories Available", False, "No categories found")
+                return False
+            
+            # Use the first available category for testing
+            test_category = categories[0]
+            test_category_id = test_category['id']
+            
+            # Test GET /api/products?category_id={test_category_id}
+            response = requests.get(f"{self.api_url}/products?category_id={test_category_id}", timeout=10)
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}, Category: {test_category.get('name', 'Unknown')}"
+            
+            if success:
+                data = response.json()
+                success = isinstance(data, list)
+                details += f", Response is list: {success}, Count: {len(data)}"
+                
+                if success and len(data) > 0:
+                    # Check if products are properly filtered by category
+                    product = data[0]
+                    required_fields = ['id', 'name', 'price', 'article_number', 'image_url', 'category_id']
+                    has_all_fields = all(field in product for field in required_fields)
+                    
+                    # Check if all products belong to the requested category
+                    correct_category = all(
+                        prod.get('category_id') == test_category_id or 
+                        prod.get('main_category_id') == test_category_id 
+                        for prod in data
+                    )
+                    
+                    # Check for article number "1112" if it exists
+                    article_1112_found = any(prod.get('article_number') == '1112' for prod in data)
+                    
+                    success = has_all_fields and correct_category
+                    details += f", Has required fields: {has_all_fields}, Correct category filter: {correct_category}"
+                    if article_1112_found:
+                        details += ", Article 1112 found"
+                else:
+                    details += ", No products in category (acceptable)"
+            
+            self.log_test("OUTLET34 Products Category Filter", success, details)
+            
+            # Additional test: Check if image_url field is included in response
+            if success and len(response.json()) > 0:
+                products_with_image_url = [p for p in response.json() if 'image_url' in p]
+                image_url_success = len(products_with_image_url) == len(response.json())
+                self.log_test("OUTLET34 Products - Image URL Field", image_url_success, f"All products have image_url field: {image_url_success}")
+            
+            return success
+            
+        except Exception as e:
+            self.log_test("OUTLET34 Products Category Filter", False, str(e))
+            return False
+
+    def test_outlet34_product_creation_with_image_url(self):
+        """Test 3: Product Creation with Image URL - POST /api/admin/products"""
+        print("\n🆕 Testing OUTLET34 Product Creation with Image URL...")
+        
+        try:
+            # First, get available categories to use for product creation
+            categories_response = requests.get(f"{self.api_url}/admin/categories", timeout=10)
+            if categories_response.status_code != 200:
+                self.log_test("OUTLET34 Product Creation - Get Categories", False, f"Categories endpoint failed: {categories_response.status_code}")
+                return False
+            
+            categories = categories_response.json()
+            main_categories = [cat for cat in categories if cat.get('is_main_category', False)]
+            
+            if not main_categories:
+                self.log_test("OUTLET34 Product Creation - Main Categories Available", False, "No main categories found")
+                return False
+            
+            # Use the first main category
+            main_category_id = main_categories[0]['id']
+            
+            # Create test product with image_url field as specified in review request
+            from datetime import datetime, timezone, timedelta
+            tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+            
+            test_product = {
+                "article_number": "TEST123",
+                "name": "Test Produkt",
+                "description": "Test product for OUTLET34 testing",
+                "main_category_id": main_category_id,
+                "price": 29.99,
+                "sizes": ["S", "M", "L"],
+                "colors": ["Schwarz", "Weiß"],
+                "image_url": "https://via.placeholder.com/300",
+                "stock_quantity": 10,
+                "is_daily_deal": True,
+                "daily_deal_original_price": "39.99",
+                "daily_deal_end_time": tomorrow
+            }
+            
+            # Test POST /api/admin/products
+            response = requests.post(
+                f"{self.api_url}/admin/products",
+                json=test_product,
+                headers={'Content-Type': 'application/json'},
+                timeout=10
+            )
+            
+            success = response.status_code == 200
+            details = f"Status: {response.status_code}"
+            
+            if success:
+                data = response.json()
+                required_fields = ['id', 'article_number', 'name', 'image_url', 'is_daily_deal', 'daily_deal_end_time']
+                has_all_fields = all(field in data for field in required_fields)
+                
+                # Verify specific test data
+                correct_article = data.get('article_number') == "TEST123"
+                correct_name = data.get('name') == "Test Produkt"
+                correct_image_url = data.get('image_url') == "https://via.placeholder.com/300"
+                is_daily_deal = data.get('is_daily_deal') == True
+                has_end_time = data.get('daily_deal_end_time') is not None
+                
+                success = has_all_fields and correct_article and correct_name and correct_image_url and is_daily_deal and has_end_time
+                details += f", Has required fields: {has_all_fields}, Article correct: {correct_article}, Name correct: {correct_name}, Image URL stored: {correct_image_url}, Daily deal: {is_daily_deal}, End time set: {has_end_time}"
+                
+                if success:
+                    created_product_id = data['id']
+                    
+                    # Verify product can be retrieved
+                    get_response = requests.get(f"{self.api_url}/products/{created_product_id}", timeout=10)
+                    if get_response.status_code == 200:
+                        retrieved_product = get_response.json()
+                        image_url_persisted = retrieved_product.get('image_url') == "https://via.placeholder.com/300"
+                        self.log_test("OUTLET34 Product Creation - Image URL Persistence", image_url_persisted, f"Image URL persisted correctly: {image_url_persisted}")
+                    
+                    # Test if product appears in daily deals
+                    daily_deals_response = requests.get(f"{self.api_url}/products/daily-deals", timeout=10)
+                    if daily_deals_response.status_code == 200:
+                        daily_deals = daily_deals_response.json()
+                        product_in_deals = any(deal.get('id') == created_product_id for deal in daily_deals)
+                        self.log_test("OUTLET34 Product Creation - Appears in Daily Deals", product_in_deals, f"Product appears in daily deals: {product_in_deals}")
+            
+            self.log_test("OUTLET34 Product Creation with Image URL", success, details)
+            return success
+            
+        except Exception as e:
+            self.log_test("OUTLET34 Product Creation with Image URL", False, str(e))
+            return False
+
     def run_all_tests(self):
         """Run all backend API tests"""
-        print("🚀 Starting Live Shopping App Backend API Tests")
+        print("🚀 Starting OUTLET34 Live Shopping Backend API Tests")
         print(f"🔗 Testing against: {self.base_url}")
         print("=" * 60)
+
+        # OUTLET34 SPECIFIC TESTS (Current Review Request)
+        print("\n🎯 OUTLET34 SPECIFIC TESTS (CURRENT REVIEW REQUEST)")
+        self.test_outlet34_daily_deals_endpoint()
+        self.test_outlet34_products_category_filter()
+        self.test_outlet34_product_creation_with_image_url()
 
         # CRITICAL PRIORITY 0: PRODUCT CREATION TO CUSTOMER VIEW WORKFLOW (Current Review Request)
         print("\n🚨 CRITICAL PRIORITY 0: PRODUCT CREATION TO CUSTOMER VIEW WORKFLOW (CURRENT REVIEW REQUEST)")
