@@ -8497,97 +8497,25 @@ function App() {
                   </button>
 
 
-                  {/* Hosen & Jeans Tab */}
-                  <button
-                    onClick={() => {
-                      const hosenCategory = mainCategories.find(cat => 
-                        cat.name.toLowerCase().includes('hose') || 
-                        cat.name.toLowerCase().includes('jean')
-                      );
-                      if (hosenCategory) {
-                        setSelectedCategory(hosenCategory);
-                        loadCatalogProducts(hosenCategory.id);
-                        loadCategorySubcategories(hosenCategory);
-                      }
-                    }}
-                    className={`px-6 py-3 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200 flex items-center space-x-2 min-w-max ${
-                      selectedCategory?.name?.toLowerCase().includes('hose') || selectedCategory?.name?.toLowerCase().includes('jean')
-                        ? 'bg-pink-600 text-white shadow-lg'
-                        : 'bg-white text-gray-700 hover:bg-pink-100 border border-gray-200'
-                    }`}
-                  >
-                    <span>👖</span>
-                    <span>Hosen & Jeans</span>
-                  </button>
-
-                  {/* Kleider & Röcke Tab */}
-                  <button
-                    onClick={() => {
-                      const kleiderCategory = mainCategories.find(cat => 
-                        cat.name.toLowerCase().includes('kleid') || 
-                        cat.name.toLowerCase().includes('rock')
-                      );
-                      if (kleiderCategory) {
-                        setSelectedCategory(kleiderCategory);
-                        loadCatalogProducts(kleiderCategory.id);
-                        loadCategorySubcategories(kleiderCategory);
-                      }
-                    }}
-                    className={`px-6 py-3 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200 flex items-center space-x-2 min-w-max ${
-                      selectedCategory?.name?.toLowerCase().includes('kleid') || selectedCategory?.name?.toLowerCase().includes('rock')
-                        ? 'bg-pink-600 text-white shadow-lg'
-                        : 'bg-white text-gray-700 hover:bg-pink-100 border border-gray-200'
-                    }`}
-                  >
-                    <span>👗</span>
-                    <span>Kleider & Röcke</span>
-                  </button>
-
-                  {/* Jacken & Mäntel Tab */}
-                  <button
-                    onClick={() => {
-                      const jackenCategory = mainCategories.find(cat => 
-                        cat.name.toLowerCase().includes('jacke') || 
-                        cat.name.toLowerCase().includes('mantel')
-                      );
-                      if (jackenCategory) {
-                        setSelectedCategory(jackenCategory);
-                        loadCatalogProducts(jackenCategory.id);
-                        loadCategorySubcategories(jackenCategory);
-                      }
-                    }}
-                    className={`px-6 py-3 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200 flex items-center space-x-2 min-w-max ${
-                      selectedCategory?.name?.toLowerCase().includes('jacke') || selectedCategory?.name?.toLowerCase().includes('mantel')
-                        ? 'bg-pink-600 text-white shadow-lg'
-                        : 'bg-white text-gray-700 hover:bg-pink-100 border border-gray-200'
-                    }`}
-                  >
-                    <span>🧥</span>
-                    <span>Jacken & Mäntel</span>
-                  </button>
-
-                  {/* Accessoires Tab */}
-                  <button
-                    onClick={() => {
-                      const accessoiresCategory = mainCategories.find(cat => 
-                        cat.name.toLowerCase().includes('accessoire') || 
-                        cat.name.toLowerCase().includes('schmuck')
-                      );
-                      if (accessoiresCategory) {
-                        setSelectedCategory(accessoiresCategory);
-                        loadCatalogProducts(accessoiresCategory.id);
-                        loadCategorySubcategories(accessoiresCategory);
-                      }
-                    }}
-                    className={`px-6 py-3 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200 flex items-center space-x-2 min-w-max ${
-                      selectedCategory?.name?.toLowerCase().includes('accessoire') || selectedCategory?.name?.toLowerCase().includes('schmuck')
-                        ? 'bg-pink-600 text-white shadow-lg'
-                        : 'bg-white text-gray-700 hover:bg-pink-100 border border-gray-200'
-                    }`}
-                  >
-                    <span>👜</span>
-                    <span>Accessoires</span>
-                  </button>
+                  {/* Dynamically render all main categories */}
+                  {mainCategories.map((category) => (
+                    <button
+                      key={category.id}
+                      onClick={() => {
+                        setSelectedCategory(category);
+                        loadCatalogProducts(category.id);
+                        loadCategorySubcategories(category);
+                      }}
+                      className={`px-6 py-3 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-200 flex items-center space-x-2 min-w-max ${
+                        selectedCategory?.id === category.id
+                          ? 'bg-pink-600 text-white shadow-lg'
+                          : 'bg-white text-gray-700 hover:bg-pink-100 border border-gray-200'
+                      }`}
+                    >
+                      <span>{category.icon || '📦'}</span>
+                      <span>{category.name}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
