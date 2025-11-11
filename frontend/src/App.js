@@ -1822,6 +1822,7 @@ function App() {
     if (isAdminAuthenticated && isAdminView) {
       loadCategories();
       loadCatalogProducts();
+      loadDailyDeals(); // Load daily deals
       loadSuppliers(); // Load suppliers for admin
     }
   }, [isAdminAuthenticated, isAdminView]);
