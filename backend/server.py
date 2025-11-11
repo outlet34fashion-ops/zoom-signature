@@ -3382,6 +3382,57 @@ async def get_product(product_id: str):
         logging.error(f"Error getting product: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to get product")
 
+@api_router.get("/products/daily-deals", response_model=List[CatalogProduct])
+async def get_daily_deals():
+    """Get all active daily deal products (public)"""
+    try:
+        from datetime import datetime, timezone
+        
+        # Query for products that are daily deals and still active
+        current_time = datetime.now(timezone.utc).isoformat()
+        
+        query = {
+            "is_active": True,
+            "is_daily_deal": True,
+            "$or": [
+                {"daily_deal_end_time": {"$exists": False}},
+                {"daily_deal_end_time": None},
+                {"daily_deal_end_time": {"$gte": current_time}}
+            ]
+        }
+        
+        products = await db.products.find(query).to_list(length=None)
+        
+        # Process products to ensure all fields exist
+        processed_products = []
+        for product in products:
+            # Handle legacy products without main_category_id
+            if "main_category_id" not in product:
+                default_category = await db.categories.find_one({"is_main_category": True})
+                default_category_id = default_category["id"] if default_category else "default-category"
+                product["main_category_id"] = product.get("category_id", default_category_id)
+            
+            # Ensure all required fields with defaults
+            if "article_number" not in product:
+                product["article_number"] = product.get("id", "unknown")
+            if "colors" not in product:
+                product["colors"] = []
+            if "additional_images" not in product:
+                product["additional_images"] = []
+            if "stock_quantity" not in product:
+                product["stock_quantity"] = None
+            if "created_at" not in product:
+                product["created_at"] = datetime.now(timezone.utc)
+            if "updated_at" not in product:
+                product["updated_at"] = datetime.now(timezone.utc)
+                
+            processed_products.append(CatalogProduct(**product))
+        
+        return processed_products
+    except Exception as e:
+        logging.error(f"Error getting daily deals: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to get daily deals")
+
 # Database Migration Endpoint - ADMIN ONLY
 @api_router.post("/admin/migrate-database")
 async def migrate_database():
