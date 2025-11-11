@@ -4690,13 +4690,6 @@ function App() {
         </div>
       )}
 
-      {/* Main App - Only shown when authenticated */}
-      {(isAuthenticated || isAdminView) && (
-        <>
-          {/* Original Header moved to top as fixed element */}
-
-          {/* Main Content */}
-          <div className="container mx-auto px-4 py-6">
             
             {/* Admin Dashboard - Organized in Collapsible Blocks */}
             {isAdminAuthenticated && isAdminView && (
@@ -5505,11 +5498,9 @@ function App() {
                       </Card>
                     </div>
                   )}  
-              </div>{/* Close space-y-6 div from line 4703 */}
+              </div>
             )}
-          </div>
-        </>
-      )} {/* Close isAdminAuthenticated conditional from line 4702 */}
+
 
         {/* Produktkatalog Management (Admin) */}
         {isAdminAuthenticated && isAdminView && (
