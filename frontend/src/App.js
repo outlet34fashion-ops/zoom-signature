@@ -862,6 +862,35 @@ function App() {
     }
   };
 
+  // Load daily deals products
+  const loadDailyDeals = async () => {
+    try {
+      console.log('🔥 Loading daily deals from API');
+      const response = await axios.get(`${API}/products/daily-deals`, {
+        timeout: 10000,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      console.log(`✅ Daily deals loaded: ${response.data.length} products`);
+      
+      // Update catalogProducts to include daily deals
+      // Or you could create a separate state for daily deals
+      const dealProducts = response.data;
+      
+      // Merge daily deals into catalogProducts or keep them separate
+      setCatalogProducts(prev => {
+        const nonDeals = prev.filter(p => !p.is_daily_deal);
+        return [...dealProducts, ...nonDeals];
+      });
+      
+    } catch (error) {
+      console.error('Error loading daily deals:', error);
+      // Don't show error to user, just log it
+    }
+  };
+
   // Load customer orders
   const loadCustomerCatalogOrders = async (customerNumber) => {
     try {
